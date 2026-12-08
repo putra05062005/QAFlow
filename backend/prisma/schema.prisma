@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TestPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum TestStatus {
+  NOT_RUN
+  PASSED
+  FAILED
+  BLOCKED
+}
+
+enum BugSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum BugStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+model Project {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  testCases TestCase[]
+  bugs      BugReport[]
+}
+
+model TestCase {
+  id             Int          @id @default(autoincrement())
+  title          String
+  description    String?
+  preconditions  String?
+  steps          String
+  expectedResult String
+  priority       TestPriority @default(MEDIUM)
+  status         TestStatus   @default(NOT_RUN)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  projectId Int
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  executions TestExecution[]
+  bugs       BugReport[]
+}
+
+model TestExecution {
+  id           Int        @id @default(autoincrement())
+  status       TestStatus @default(NOT_RUN)
+  actualResult String?
+  notes        String?
+  executedBy   String?
+  executedAt   DateTime   @default(now())
+
+  testCaseId Int
+  testCase   TestCase @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
+}
+
+model BugReport {
+  id               Int         @id @default(autoincrement())
+  title            String
+  description      String
+  severity         BugSeverity @default(MEDIUM)
+  status           BugStatus   @default(OPEN)
+  stepsToReproduce String?
+  expectedResult   String?
+  actualResult     String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  projectId Int
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  testCaseId Int?
+  testCase   TestCase? @relation(fields: [testCaseId], references: [id], onDelete: SetNull)
+}
